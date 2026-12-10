@@ -1,3 +1,4 @@
+import os
 from elasticsearch import Elasticsearch
 from openai import OpenAI
 import jieba
@@ -6,8 +7,10 @@ import json
 
 
 def generate_embedding(text: str, api_key: str = None, base_url: str = None, model_name: str = "text-embedding-v3", dimensions: int = 1024, encoding_format: str = "float"):
-    api_key = "sk-f25b431f918a4796b65b1ae4a2c3ce56"
-    base_url = "https://dashscope.aliyuncs.com/compatible-mode/v1"    
+    api_key = api_key or os.getenv("DASHSCOPE_API_KEY")
+    base_url = base_url or os.getenv("DASHSCOPE_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1")
+    if not api_key:
+        raise RuntimeError("DASHSCOPE_API_KEY is not set")
 
     # 初始化 OpenAI 客户端
     client = OpenAI(
