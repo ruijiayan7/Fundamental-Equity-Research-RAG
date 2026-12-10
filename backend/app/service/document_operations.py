@@ -139,7 +139,8 @@ def delete_document(user_id: str, file_name: str, db: Session) -> dict:
         # 3. 删除本地文件（如果有文件路径字段的话）
         # 注意：KnowledgeBase 模型中没有 file_path 字段，我们需要构造文件路径
         # 假设文件存储在 storage/file/{user_id}/ 目录下
-        file_path = f"storage/file/{user_id}/{file_name}"
+        from service.core.api.utils.file_utils import get_project_base_directory
+        file_path = os.path.join(get_project_base_directory(), "storage/file", user_id, file_name)
         if os.path.exists(file_path):
             os.remove(file_path)
             print(f"删除本地文件: {file_path}")
