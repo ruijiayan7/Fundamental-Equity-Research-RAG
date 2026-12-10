@@ -212,17 +212,19 @@ async def upload_files(
         if not user_id:
             raise HTTPException(status_code=401, detail="Invalid authentication credentials")
 
-        # 如果没有 session_id，使用 user_id 作为 session_id
-        if session_id is None:
-            session_id = user_id
+        # 知识库按用户维度管理：KnowledgeBase 表、去重、文档列表、删除以及
+        # /chat_on_docs 的检索都使用 user_id 作为 ES 索引名。
+        # 因此文件存储目录和 ES 索引统一使用 user_id，session_id 仅保留用于兼容/日志。
+        kb_index = user_id
+        logger.info(f"upload_files: user_id={user_id}, session_id={session_id}, index={kb_index}")
 
         # 确保 storage/file 文件夹存在
         storage_dir = os.path.join(get_project_base_directory(), "storage/file")
         if not os.path.exists(storage_dir):
             os.makedirs(storage_dir)
         
-        # 根据 session_id 创建子文件夹
-        session_dir = os.path.join(storage_dir, session_id)
+        # 根据 user_id 创建子文件夹（与 delete_document 中的路径保持一致）
+        session_dir = os.path.join(storage_dir, kb_index)
         if not os.path.exists(session_dir):
             os.makedirs(session_dir)
         
@@ -287,12 +289,12 @@ async def upload_files(
                     continue
                 
                 # 保存文件 URL 和 Base64 编码的文件流
-                file_url = f"{storage_dir}/{session_id}/{file_name}"
+                file_url = f"{storage_dir}/{kb_index}/{file_name}"
                 logger.info(f"Processing file: {file_url}")
 
                 # 尝试解析和插入文档
                 try:
-                    execute_insert_process(file_url, file_name, session_id)
+                    execute_insert_process(file_url, file_name, kb_index)
                     logger.info(f"数据插入es成功: {file_name}")
                     
                     insert_knowledgebase(user_id, file_name)

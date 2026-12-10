@@ -25,11 +25,26 @@ def get_chat_completion_block(session_id, question, references):
             base_url=os.getenv("DASHSCOPE_BASE_URL")
         )
         # 格式化参考内容
-        formatted_references = "\n".join([f"[{ref['id']}] {ref['content']}" for ref in references])
-    
+        # retrieve_content() 返回 content_with_weight，示例/旧调用使用 content，两者都兼容
+        formatted_references = "\n".join(
+            f"[{ref.get('id', i)}] {ref.get('content') or ref.get('content_with_weight', '')}"
+            for i, ref in enumerate(references or [], start=1)
+        )
+
         # 构造提示词
-        
-    
+        prompt = f"""You are a professional equity research assistant. Answer the user's question using the reference materials below.
+
+Reference materials:
+{formatted_references if formatted_references else "(no reference materials)"}
+
+User question: {question}
+
+Requirements:
+1. Base your answer on the reference materials; if they do not contain the answer, say so clearly and do not fabricate facts.
+2. Cite sources inline using the reference numbers, e.g. [1] or [2].
+3. Answer in the same language as the user's question.
+"""
+
         # 调用模型生成回答
         completion = client.chat.completions.create(
             model="deepseek-r1",
